@@ -1,8 +1,8 @@
----
-default: minor
----
+## 0.1.0 (2026-12-28)
 
-# Zod 4 schemas from Reylo's SQLite queries and tables
+### Features
+
+#### Zod 4 schemas from Reylo's SQLite queries and tables
 
 - `reylo-zod` command for `reylo generate`, configured or after `--`
 - Params, Row and Result schemas per query, matching Reylo's runtime

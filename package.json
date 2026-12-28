@@ -1,6 +1,6 @@
 {
     "name": "reylo-zod",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "A Reylo generator that writes Zod 4 schemas for your SQL queries' parameters and results and your tables' rows.",
     "keywords": [
         "reylo",
