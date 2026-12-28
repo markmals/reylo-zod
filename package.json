@@ -18,6 +18,7 @@
         "type": "git",
         "url": "git+https://github.com/markmals/reylo-zod.git"
     },
+    "license": "MIT",
     "sideEffects": false,
     "type": "module",
     "exports": {
