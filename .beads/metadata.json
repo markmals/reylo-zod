@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "reylo_zod",
+  "project_id": "1016f470-ea2e-4b6f-b484-7079e5bcae64"
+}
