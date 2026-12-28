@@ -17,8 +17,9 @@ worktrunk = "0.81.0" # provides `wt`
 "github:knope-dev/knope" = { version = "0.24.0", version_prefix = "knope/v" }
 "github:dmno-dev/varlock" = "1.25.0"
 # The development runtime and package manager. pnpm matches `packageManager` in package.json. CI's
-# consumer matrix overrides the Node line with MISE_NODE_VERSION.
-node = "26.13.1"
+# consumer matrix overrides the Node line with MISE_NODE_VERSION; each line it names is listed
+# after the first, the default, so mise.lock pins it too and `mise install --locked` finds it.
+node = ["26.13.1", "24.22.3"]
 pnpm = "12.21.0"
 
 [hooks]
