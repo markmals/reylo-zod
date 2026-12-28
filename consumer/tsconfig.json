@@ -1,0 +1,13 @@
+{
+    "compilerOptions": {
+        "module": "nodenext",
+        "target": "es2023",
+        "lib": ["es2023"],
+        "types": [],
+        "strict": true,
+        "verbatimModuleSyntax": true,
+        "noEmit": true,
+        "skipLibCheck": false
+    },
+    "include": ["index.ts"]
+}

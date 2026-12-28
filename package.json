@@ -1,0 +1,39 @@
+{
+    "name": "reylo-zod",
+    "version": "0.0.0",
+    "description": "Reylo Zod parses and formats human-readable durations.",
+    "keywords": [],
+    "homepage": "https://github.com/markmals/reylo-zod#readme",
+    "bugs": {
+        "url": "https://github.com/markmals/reylo-zod/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/markmals/reylo-zod.git"
+    },
+    "sideEffects": false,
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
+        "./package.json": "./package.json"
+    },
+    "types": "./dist/index.d.ts",
+    "files": [
+        "dist"
+    ],
+    "devDependencies": {
+        "oxfmt": "^0.79.0",
+        "oxlint": "^1.98.0",
+        "publint": "^0.3.25",
+        "tsdown": "^0.23.7",
+        "tsrs": "7.1.0-rc.5",
+        "vitest": "^5.1.0"
+    },
+    "packageManager": "pnpm@12.21.0",
+    "engines": {
+        "node": ">=22.12"
+    }
+}
