@@ -1,92 +1,48 @@
 ---
 title: A Vision for Reylo Zod
-updated: 2026-11-17
+updated: 2026-12-27
 ---
 
 # A Vision for Reylo Zod
 
-<!--
-Delete this instruction and replace every <placeholder>. This is a living document,
-not a proposal. Update it when accepted work changes what the project is, its minimum
-viable product, or its direction, and bump updated whenever the document changes.
-Use it to guide proposals, not to make promises about individual changes.
--->
-
 ## Introduction
 
-<!--
-State what the project is, who it is for, and the problem it exists to solve. Describe
-the enduring purpose rather than a feature list or implementation plan. A reader
-should understand the project's place before reading the goals that follow. Do not turn
-this into a release plan, task list, or implementation inventory.
--->
+Reylo infers the types of SQL queries from a live database, and its TypeScript module types what each query takes and returns. Those types vanish at run time. An app that validates a request body before a query, or checks what a query returned, ends up keeping a Zod copy of each inferred type by hand, and the copy drifts from the SQL. Reylo Zod generates those Zod schemas from the same descriptors Reylo's own generators read, so the SQL stays their single source, and the app's own rules (limits, authentication, API shapes) compose on top instead of living in the same schema.
 
-<What this project is, who it serves, and the problem it solves.>
+The project serves TypeScript apps on Reylo, starting with SQLite: Bun or Node servers, Cloudflare D1 and Durable Objects, and any app whose queries live in `.sql` files.
 
 ## Goals
 
-<!--
-List the outcomes the project is trying to achieve. Make each goal durable enough to
-guide a trade-off across multiple proposals. Goals describe desired outcomes, not
-committed features, implementation mechanisms, or a schedule. A proposal should serve
-at least one goal, or explain why it is still necessary.
--->
-
-- <Durable outcome the project seeks.>
-- <Another outcome that guides future choices.>
+- A schema per query and per table that holds exactly the values Reylo's runtime returns and binds, checked against Reylo's own generated types and real SQLite runs.
+- Refusal over approximation: a type, field or keyword the generator cannot express stops the run with a message naming where it is.
+- Generated modules that import Zod alone and run anywhere Zod runs.
+- Structure apart from policy: the generated schemas say what the SQL takes, and the app composes what it allows.
 
 ## Minimum viable product
 
-<!--
-Define the smallest coherent version that proves the project is useful to its intended
-people. State observable capability and value, not a loose inventory of tasks. This
-is the baseline against which proposals can distinguish necessary work from expansion;
-revise it when accepted work materially changes the foundation.
--->
-
-<Smallest useful, coherent product outcome.>
+A `reylo-zod` command that `reylo generate` runs on a SQLite project, writing one TypeScript module with each query's parameters, row and result schemas and each table's select, insert and update schemas, which an app can `extend` with its API's validation; proved by a packed install that generates with the real Reylo CLI, type-checks against Reylo's types and validates live query results.
 
 ## Design principles
 
-<!--
-State each principle as a bold assertion followed by its concrete consequence. The
-assertion makes the value memorable; the consequence tells an author how it changes
-a decision. Prefer a few durable tensions over a generic list of desirable qualities.
-When principles conflict, record the intended precedence.
--->
-
-- **<Principle>** — <consequence for a design or product decision.>
-- **<Principle>** — <consequence for a design or product decision.>
+- **Reylo's runtime is the specification.** A schema follows what `.run()` decodes and binds, including its refusals (a BLOB is never a TEXT column's value), never what SQLite could store.
+- **Descriptors, never SQL or erased types.** The generator reads only the protocol's descriptors, so it cannot disagree with Reylo about a query's meaning.
+- **The preview protocol is pinned.** Each release reads one Reylo line and refuses the others, since a silent shift in a descriptor would produce wrong schemas that still type-check.
+- **Deterministic output.** The same descriptors write the same bytes on any machine, so generated files diff cleanly and CI can check them.
 
 ## Beyond the minimum
 
-<!--
-Describe possibilities beyond the minimum neutrally. Avoid “we will” and “we should.”
-Ask whether each possibility is necessary to the minimum viable product now; if it is,
-move it there rather than treating this section as a promise-free backlog.
--->
-
-- <Neutral future possibility and why it is beyond the minimum.>
+- Postgres, MySQL, SQL Server and ClickHouse, whose descriptors carry dates, decimals, arrays, ranges and codecs the SQLite mapping never meets.
+- JSON Schema keywords Reylo might one day carry in descriptors, such as string lengths and numeric bounds.
 
 ## Non-goals
 
-<!--
-Name what the project deliberately does not attempt and give the reason for every
-exclusion. A bare exclusion does not guide trade-offs; the reason tells a future
-reader whether changed circumstances might justify revisiting it.
--->
-
-- <Non-goal> — <reason it is excluded.>
-- <Non-goal> — <reason it is excluded.>
+- Application limits, authorization or API shapes: they belong to the app or its API description, which compose with these schemas.
+- Running queries or wrapping Reylo's query objects: Reylo already runs them, and a validator module must stay free of the engine.
+- A general Standard Schema adapter over Reylo's `~standard.query`, which encodes and decodes but does not validate.
 
 ## Revision history
 
-<!--
-Record each substantive revision in chronological order. Link accepted work that
-changed the project's capabilities, minimum viable product, or direction. Do not add
-an entry for a spelling correction; do bump updated for every document change.
--->
-
-| Date       | Change               | Related proposal         |
-| ---------- | -------------------- | ------------------------ |
-| 2026-11-17 | Created this vision. | <proposal.<NNNN> or N/A> |
+| Date       | Change                                                     | Related proposal |
+| ---------- | ---------------------------------------------------------- | ---------------- |
+| 2026-11-17 | Created this vision.                                       | N/A              |
+| 2026-12-27 | Wrote the vision for the SQLite generator, from its brief. | N/A              |
