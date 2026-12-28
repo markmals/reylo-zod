@@ -3,11 +3,13 @@
         "module": "nodenext",
         "target": "es2023",
         "lib": ["es2023"],
-        "types": [],
+        "types": ["node"],
         "strict": true,
         "verbatimModuleSyntax": true,
+        // Node runs index.ts and the modules it imports as they are, by their .ts names.
+        "allowImportingTsExtensions": true,
         "noEmit": true,
         "skipLibCheck": false
     },
-    "include": ["index.ts"]
+    "include": ["index.ts", "types.ts", "src"]
 }

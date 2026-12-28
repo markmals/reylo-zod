@@ -27,12 +27,14 @@ local linters = new Mapping<String, Step> {
     // TypeScript and JavaScript only: the builtin's default glob includes formats dprint owns.
     ["oxfmt"] = (Builtins.oxfmt) {
         glob = scripts
+        exclude = generated
     }
 
     // Type-aware through tsrs-lint; `.oxlintrc.jsonc` holds the rules. The builtin passes
     // `--deny-warnings`, so a "warn" rule blocks a commit too.
     ["oxlint"] = (Builtins.ox_lint) {
         glob = scripts
+        exclude = generated
     }
 
     // tsrs checks the whole program, not a file list, so the step calls the one definition of
@@ -45,6 +47,10 @@ local linters = new Mapping<String, Step> {
 }
 
 local scripts = List("**/*.ts", "**/*.mts", "**/*.cts", "**/*.js", "**/*.mjs", "**/*.cjs")
+
+/// The fixtures' modules from Reylo and reylo-zod, which `mise run fixtures:check` compares byte
+/// for byte with fresh ones.
+local generated = List("fixtures/*/*.gen.ts")
 
 /// Syncs this machine's Beads replica where work crosses machines: before a push, and after a
 /// pull, merge, or rebase. A sync that does not succeed prints its outcome and never blocks git.

@@ -1,8 +1,15 @@
 {
     "name": "reylo-zod",
     "version": "0.0.0",
-    "description": "Reylo Zod parses and formats human-readable durations.",
-    "keywords": [],
+    "description": "A Reylo generator that writes Zod 4 schemas for your SQL queries' parameters and results and your tables' rows.",
+    "keywords": [
+        "reylo",
+        "zod",
+        "sqlite",
+        "sql",
+        "codegen",
+        "validation"
+    ],
     "homepage": "https://github.com/markmals/reylo-zod#readme",
     "bugs": {
         "url": "https://github.com/markmals/reylo-zod/issues"
@@ -21,19 +28,32 @@
         "./package.json": "./package.json"
     },
     "types": "./dist/index.d.ts",
+    "bin": {
+        "reylo-zod": "./dist/cli.js"
+    },
     "files": [
         "dist"
     ],
+    "dependencies": {
+        "yaml": "^2.9.1"
+    },
     "devDependencies": {
+        "@types/node": "^26.6.12",
         "oxfmt": "^0.79.0",
         "oxlint": "^1.98.0",
         "publint": "^0.3.25",
+        "reylo": "0.13.0",
         "tsdown": "^0.23.7",
         "tsrs": "7.1.0-rc.5",
-        "vitest": "^5.1.0"
+        "vitest": "^5.1.0",
+        "zod": "4.6.7"
+    },
+    "peerDependencies": {
+        "reylo": "^0.13.0",
+        "zod": "^4.3.0"
     },
     "packageManager": "pnpm@12.21.0",
     "engines": {
-        "node": ">=22.12"
+        "node": ">=24"
     }
 }

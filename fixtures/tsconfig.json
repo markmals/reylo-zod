@@ -1,0 +1,20 @@
+{
+    // The fixtures' generated modules and tests, against both generators' own output. Strict as
+    // an app can be, `exactOptionalPropertyTypes` included, which tells `?: T` from `?: T | undefined`.
+    "compilerOptions": {
+        "target": "es2023",
+        "lib": ["es2023"],
+        "module": "preserve",
+        "moduleResolution": "bundler",
+        "types": ["node"],
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "noImplicitOverride": true,
+        "verbatimModuleSyntax": true,
+        "allowImportingTsExtensions": true,
+        "noEmit": true,
+        "skipLibCheck": true
+    },
+    "include": ["*/*.ts"]
+}

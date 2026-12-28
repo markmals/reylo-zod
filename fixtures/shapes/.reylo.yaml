@@ -1,0 +1,3 @@
+# The schema check prepares statements on node:sqlite, which the tests run them on.
+js:
+    drivers: [node:sqlite]

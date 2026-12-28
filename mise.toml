@@ -42,10 +42,11 @@ run = [
 
 [tasks.check]
 alias = "c"
-description = "The blocking gate: tests, the packed-tarball consumer, every hk linter, records"
+description = "The blocking gate: tests, fixtures, the packed-tarball consumer, every hk linter, records"
 # `hk check --all` runs Oxfmt, Oxlint, tsrs (through `mise run typecheck`), dprint, actionlint and
-# the whitespace checks. `consumer` builds and packs the tarball, so the build is covered too.
-depends = ["test", "consumer"]
+# the whitespace checks. `consumer` builds and packs the tarball, so the build is covered too, and
+# runs the packed command under the real Reylo CLI; `fixtures:check` regenerates every fixture.
+depends = ["test", "consumer", "fixtures:check"]
 run = ["hk check --all", "mise run validate"]
 
 [tasks.fmt]
@@ -88,11 +89,11 @@ run = "tsdown"
 
 [tasks.test]
 alias = "t"
-description = "Run the unit tests once (Vitest)"
+description = "Run the tests once (Vitest): src/ beside the code, fixtures/ against real SQLite"
 depends = ["deps"]
-# The tests live beside the code in src/. `--dir` also keeps other workspace members' tests (a
+# vitest.config.ts lists both directories, which also keeps other workspace members' tests (a
 # website in apps/site/, for example) out of the library's run.
-run = "vitest run --dir src"
+run = "vitest run"
 
 [tasks.lint]
 alias = "l"
@@ -101,9 +102,38 @@ depends = ["deps"]
 run = "oxlint --deny-warnings"
 
 [tasks.typecheck]
-description = "Type-check the package source with tsrs"
+description = "Type-check the package source, then the fixtures' types against Reylo's, with tsrs"
 depends = ["deps"]
-run = "tsrs"
+# The fixtures have a tsconfig of their own: generated modules are not written for
+# `isolatedDeclarations`, which the package source needs.
+run = ["tsrs", "tsrs --project fixtures/tsconfig.json"]
+
+[tasks.fixtures]
+description = "Regenerate each fixture's Reylo queries and Zod schemas from its SQL, with src/cli.ts"
+depends = ["deps"]
+run = 'for fixture in fixtures/*/; do sh fixtures/generate.sh "$fixture"; done'
+
+[tasks."fixtures:check"]
+description = "Fail when a fixture's committed modules differ from what its SQL generates now"
+depends = ["deps"]
+# Reylo resolves drivers and source paths from the package the output lands in, so each fresh copy
+# is written inside its fixture.
+run = '''
+set -eu
+trap 'rm -rf fixtures/*/.check.*' EXIT
+stale=""
+for fixture in fixtures/*/; do
+    fresh="$(mktemp -d "${fixture}.check.XXXXXX")"
+    sh fixtures/generate.sh "$fixture" "$fresh"
+    for module in queries.gen.ts schemas.gen.ts; do
+        cmp -s "$fresh/$module" "$fixture$module" || stale="$stale $fixture$module"
+    done
+done
+if [ -n "$stale" ]; then
+    echo "fixtures:check: stale:$stale. Run mise run fixtures and commit the result." >&2
+    exit 1
+fi
+'''
 
 [tasks.pack]
 description = "Pack the publishable tarball into artifacts/package.tgz and lint it with publint"
@@ -115,20 +145,29 @@ run = [
 ]
 
 [tasks.consumer]
-description = "Install the packed tarball with npm into a fresh project; type-check it with tsrs and run it under Node"
+description = "Install the packed tarball with npm into a fresh project, generate its modules with the real Reylo CLI, type-check it with tsrs and run it under Node"
 depends = ["pack"]
 # consumer/ is copied to a fresh temporary directory first. Inside this checkout, module resolution
 # could reach the package's own node_modules or tsconfig.json instead of the installed tarball.
+# Reylo and Zod come from the registry at the versions consumer/package.json pins.
 run = '''
+set -eu
 consumer="$(mktemp -d)"
 trap 'rm -rf "$consumer"' EXIT
 cp -R consumer/. "$consumer"
 cd "$consumer"
 npm install --no-audit --no-fund "{{config_root}}/artifacts/package.tgz"
+: > app.db
+npx --no-install reylo run --url sqlite:app.db --file reylo/init.sql >/dev/null
+# Every generator .reylo.yaml lists, over the queries Reylo finds: an unscoped request.
+npx --no-install reylo generate --url sqlite:app.db
+# The command run ad hoc on the query directory, a scoped request, writes the same module.
+npx --no-install reylo generate src/queries --url sqlite:app.db -- reylo-zod --out src/scoped.gen.ts --table notes --table user
+cmp src/schemas.gen.ts src/scoped.gen.ts
 tsrs --project tsconfig.json
 node index.ts
 node require.cjs
-echo "The packed tarball installs, type-checks and runs under Node $(node --version)."
+echo "The packed tarball generates with Reylo $(npx --no-install reylo --version), type-checks and runs under Node $(node --version)."
 '''
 
 [tasks."release:publish"]

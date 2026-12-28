@@ -1,0 +1,7 @@
+# One `reylo generate` runs both: Reylo's own queries module, then reylo-zod's schemas, which the
+# app opts into beside its API's validation.
+js:
+    drivers: [node:sqlite]
+generators:
+    queries: [reylo, generate:typescript, src/queries, --out, src/queries.gen.ts]
+    zod: [reylo-zod, --out, src/schemas.gen.ts, --table, notes, --table, user]

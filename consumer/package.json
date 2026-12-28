@@ -1,5 +1,12 @@
 {
     "name": "reylo-zod-consumer",
     "private": true,
-    "type": "module"
+    "type": "module",
+    "dependencies": {
+        "reylo": "0.13.0",
+        "zod": "4.6.7"
+    },
+    "devDependencies": {
+        "@types/node": "26.6.12"
+    }
 }

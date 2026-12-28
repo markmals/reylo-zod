@@ -1,0 +1,5 @@
+# BLOBs as base64 text, through a variable with a fallback as Reylo expands it.
+js:
+    drivers: [node:sqlite]
+    codecs:
+        bytes: ${REYLO_ZOD_BYTES:-string}

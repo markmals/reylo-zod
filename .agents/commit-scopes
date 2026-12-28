@@ -13,3 +13,5 @@ api
 # How the package is built, described and packed: tsdown, package.json exports and files, the
 # consumer fixture, and the npm publish step.
 packaging
+# The SQLite fixtures in fixtures/: their SQL, committed generated modules and tests.
+fixtures

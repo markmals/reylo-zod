@@ -13,6 +13,10 @@ node_modules
 /dist/
 /artifacts/
 
+# Reylo's query cache in each fixture, and the fresh copies `mise run fixtures:check` writes.
+/fixtures/*/reylo/
+/fixtures/*/.check.*/
+
 # The Workbench package link: machine-local, recreated by `mise install`.
 .workbench
 
