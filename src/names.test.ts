@@ -19,11 +19,14 @@ describe("camelName", () => {
         ["HTTPServer", "httpServer"],
         ["get_URL_id", "getUrlId"],
         ["snake_123_case", "snake123Case"],
+        ["user2name", "user2name"],
+        ["user2_name", "user2Name"],
+        ["v2API", "v2Api"],
     ])("names %s as Reylo does: %s", (stem, name) => {
         expect(camelName(stem)).toBe(name);
     });
 
-    test.each(["2fa", "ünïcode", "", "___"])("refuses %j, as Reylo does", stem => {
+    test.each(["2fa", "ünïcode", "", "___", "a+b"])("refuses %j, as Reylo does", stem => {
         expect(() => camelName(stem)).toThrow(Unsupported);
     });
 });
@@ -31,6 +34,7 @@ describe("camelName", () => {
 test("queryStem is the file name without .sql", () => {
     expect(queryStem("queries/notes/get_note.sql")).toBe("get_note");
     expect(queryStem("LIST.SQL")).toBe("LIST");
+    expect(queryStem("q/x.y.sql")).toBe("x.y");
 });
 
 describe("propertyKey", () => {

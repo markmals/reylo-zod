@@ -310,6 +310,7 @@ describe("parameters", () => {
 
         for (const value of [
             { x: 1.5 },
+            { x: 2n ** 63n },
             { button: "left" },
             { x: 1, button: "middle" },
             { x: 1, other: true },
@@ -317,6 +318,10 @@ describe("parameters", () => {
             expect(schemas.putSettingParams.safeParse({ key: "k", value }).success).toBe(false);
         }
         await expect(queries.putSetting.run(db, { key: "k", value: { x: 1.5 } })).rejects.toThrow();
+        // SQLite reads a JSON integer past its 64 bits as a float, so Reylo refuses one.
+        await expect(
+            queries.putSetting.run(db, { key: "k", value: { x: 2n ** 63n } }),
+        ).rejects.toThrow(/64-bit integers/);
 
         // Without additionalProperties: false, other keys are the document's too.
         const open = schemas.putOpenSettingParams.parse({

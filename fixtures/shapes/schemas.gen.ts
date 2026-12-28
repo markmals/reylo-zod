@@ -431,7 +431,7 @@ export const personOrdersResult = z.array(personOrdersRow);
 export const putOpenSettingParams = z.strictObject({
   key: z.string(),
   value: z.looseObject({
-    x: z.union([z.int(), z.bigint()]),
+    x: z.union([z.int(), z.int64()]),
   }).nullable().exactOptional(),
 });
 /** What `.run()` returns for "queries/put_open_setting.sql": nothing, since it returns no rows. */
@@ -443,7 +443,7 @@ export const putOpenSettingResult = z.void();
 export const putSettingParams = z.strictObject({
   key: z.string(),
   value: z.strictObject({
-    x: z.union([z.int(), z.bigint()]),
+    x: z.union([z.int(), z.int64()]),
     tags: z.array(z.string()).exactOptional(),
     button: z.enum(["left", "right"]).exactOptional(),
     ratio: z.number().nullable().exactOptional(),

@@ -72,12 +72,21 @@ describe("JSON a SQLite query builds", () => {
 });
 
 describe("JSON Schema casts on parameters", () => {
-    test("an integer takes a bigint too, and a number is finite", () => {
-        expect(zodForJsonSchema({ type: "integer" }, param)).toBe("z.union([z.int(), z.bigint()])");
+    test("an integer takes a bigint SQLite holds too, and a number is finite", () => {
+        expect(zodForJsonSchema({ type: "integer" }, param)).toBe("z.union([z.int(), z.int64()])");
         expect(zodForJsonSchema({ type: "number" }, param)).toBe("z.number()");
         expect(zodForJsonSchema({ type: ["integer", "number"] }, param)).toBe(
-            "z.union([z.number(), z.bigint()])",
+            "z.union([z.number(), z.int64()])",
         );
+    });
+
+    test.each([
+        [{ type: "string", enum: [1, "a"] }, 'z.literal("a")'],
+        [{ type: "integer", enum: [1, 1.5, null] }, "z.literal(1)"],
+        [{ type: ["integer", "null"], enum: [1, null, "x"] }, "z.literal(1).nullable()"],
+        [{ type: "object", enum: [null] }, "z.never()"],
+    ])("an enum keeps the values its type holds, as Reylo checks both: %j", (schema, zod) => {
+        expect(zodForJsonSchema(schema, param)).toBe(zod);
     });
 
     test("an object without additionalProperties: false keeps other keys", () => {
@@ -126,6 +135,9 @@ describe("refusals name the keyword and where it is", () => {
             /beside "properties"/,
         ],
         [{ type: "array", prefixItems: [{}], items: {}, maxItems: 3 }, /minItems or maxItems/],
+        [{ type: "array", items: false, minItems: 1 }, /holds no value/],
+        [{ type: "object", anyOf: [{ required: ["a"] }] }, /"anyOf" beside "type"/],
+        [{ enum: ["a"], properties: {} }, /"enum" beside "properties"/],
         [{ properties: { a: {} } }, /without a "type"/],
         [{ type: "date" }, /type "date"/],
         [{ not: { type: "string" } }, /"not"/],

@@ -110,7 +110,7 @@ reylo-zod writes nothing when it cannot express a request in full, rather than w
 ✗ a/p.sql: column "__proto__": Zod cannot hold a key named "__proto__", whose assignment sets an object's prototype: rename it (a result column with AS) (code -32000)
 ```
 
-It refuses a request from another Reylo line than 0.13, a database other than SQLite, a type kind or type field Reylo 0.13 does not write for SQLite, a JSON Schema keyword outside those Reylo types, two query files or two tables that make one export name, a name Reylo would refuse (`2fa.sql`), and a `js.codecs.bytes` other than `string` or `Uint8Array`.
+It refuses a request from another Reylo line than 0.13, a database other than SQLite, a type kind or type field Reylo 0.13 does not write for SQLite, a JSON Schema keyword outside those Reylo types or an `anyOf` beside other keywords, two query files or two tables that make one export name, a name Reylo would refuse (`2fa.sql`), and a `js.codecs.bytes` other than `string` or `Uint8Array`.
 
 ## Library
 
@@ -143,7 +143,8 @@ The command also reads `js.codecs.bytes` from `REYLO_CONFIG`, `.reylo.yaml` or `
 - Node 24 or later to generate, as Reylo needs. The generated module runs wherever Zod does.
 - SQLite only. Other dialects are refused.
 - A JSON Schema cast on a parameter is described to generators with only the keywords Reylo types: `type`, `properties`, `required`, `additionalProperties`, `items`, `prefixItems`, `minItems`, `maxItems`, `enum` and `anyOf` (Reylo turns `oneOf` into `anyOf` and `const` into `enum`, and merges `allOf`). It leaves out checks such as `minLength`, `minimum`, `pattern` and `format`, which `.run()` still applies, so for those keywords the schema takes more than `.run()` does. Add them with `extend`.
-- `z.json()` takes JSON values alone, where Reylo's `JsonInput` also takes an object with `toJSON()`, such as a `Date`.
+- `:p::json` without a schema is `z.json()`, which takes JSON values alone. Reylo's `.run()` also takes an object with `toJSON()`, such as a `Date`, an infinity, which it writes as `9e999`, and a 64-bit bigint.
+- Where Reylo's `.run()` takes more than its own TypeScript type, the schema follows the type: a JSON Schema `number` takes no bigint, and an `enum` of numbers takes no bigint equal to one.
 - An integer parameter is `z.int()`. Reylo binds a fraction for an uncast INTEGER parameter as a REAL, which then matches nothing.
 - A key named `__proto__` is refused, and Zod drops one from a record such as `json_group_object(…)` builds.
 - The module is written for apps, without the annotations `isolatedDeclarations` needs.

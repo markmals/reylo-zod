@@ -67,18 +67,24 @@ function alternatives(schema: unknown, context: TypeContext, path: string): stri
         }
         return ["z.never()"];
     }
-    if (Array.isArray(keywords.enum)) return [enumeration(keywords.enum, path)];
-    if (Array.isArray(keywords.anyOf)) {
-        return keywords.anyOf.flatMap((member: unknown, index) =>
-            alternatives(member, context, `${path}/anyOf/${index}`),
-        );
-    }
     const types: unknown[] =
         typeof keywords.type === "string"
             ? [keywords.type]
             : Array.isArray(keywords.type)
               ? keywords.type
               : [];
+    // Reylo checks every keyword of a schema: an enum's values must also have its type, and an
+    // anyOf beside other keywords narrows each alternative, which reylo-zod does not express.
+    if (Array.isArray(keywords.enum)) {
+        alone(structural, ["enum", "type", "format"], path);
+        return [enumeration(keywords.enum, types, path)];
+    }
+    if (Array.isArray(keywords.anyOf)) {
+        alone(structural, ["anyOf"], path);
+        return keywords.anyOf.flatMap((member: unknown, index) =>
+            alternatives(member, context, `${path}/anyOf/${index}`),
+        );
+    }
     if (types.length === 0) {
         const constraint = structural.find(keyword => keyword !== "format");
         if (constraint !== undefined) {
@@ -91,17 +97,30 @@ function alternatives(schema: unknown, context: TypeContext, path: string): stri
         context.mode === "param" && types.includes("integer") && types.includes("number");
     return types.map(kind =>
         wholeAndAny && (kind === "integer" || kind === "number")
-            ? "z.union([z.number(), z.bigint()])"
+            ? "z.union([z.number(), z.int64()])"
             : typed(kind, keywords, context, path),
     );
 }
 
+function alone(keywords: readonly string[], allowed: readonly string[], path: string): void {
+    const beside = keywords.find(keyword => !allowed.includes(keyword));
+    if (beside !== undefined) {
+        throw new Unsupported(
+            `"${String(allowed[0])}" beside "${beside}" at ${at(path)}, which reylo-zod does not express`,
+        );
+    }
+}
+
+/**
+ * The JSON type of a JSON Schema `type`, as Reylo's validator tells them apart. Reylo writes a
+ * bigint parameter as its digits, within SQLite's 64-bit integers.
+ */
 function typed(kind: unknown, schema: Schema, context: TypeContext, path: string): string {
     switch (kind) {
         case "string":
             return "z.string()";
         case "integer":
-            return context.mode === "param" ? "z.union([z.int(), z.bigint()])" : "z.int()";
+            return context.mode === "param" ? "z.union([z.int(), z.int64()])" : "z.int()";
         case "number":
             return context.mode === "param" ? "z.number()" : SQLITE_NUMBER;
         case "boolean":
@@ -116,22 +135,40 @@ function typed(kind: unknown, schema: Schema, context: TypeContext, path: string
     throw new Unsupported(`the JSON Schema type ${JSON.stringify(kind)} at ${at(path)}`);
 }
 
-function enumeration(values: readonly unknown[], path: string): string {
-    const present = values.filter(value => value !== null);
-    const unsupported = present.find(
+/** The enum's values, less those its `type` refuses, since Reylo's validator checks both. */
+function enumeration(values: readonly unknown[], types: readonly unknown[], path: string): string {
+    const unsupported = values.find(
         value =>
+            value !== null &&
             typeof value !== "string" &&
             typeof value !== "boolean" &&
             !(typeof value === "number" && Number.isFinite(value)),
     );
     if (unsupported !== undefined) {
         throw new Unsupported(
-            `the enum value ${JSON.stringify(unsupported)} at ${at(path)}: reylo-zod lists strings, numbers and booleans`,
+            `the enum value ${JSON.stringify(unsupported)} at ${at(path)}: reylo-zod lists strings, numbers, booleans and null`,
         );
     }
-    if (present.length === 0) return "z.null()";
-    const schema = literals(present as (string | number | boolean)[]);
-    return present.length < values.length ? `${schema}.nullable()` : schema;
+    const kept = values.filter(
+        value => types.length === 0 || types.some(type => holds(type, value)),
+    );
+    const present = kept.filter(value => value !== null) as (string | number | boolean)[];
+    if (present.length === 0) return kept.length > 0 ? "z.null()" : "z.never()";
+    const schema = literals(present);
+    return present.length < kept.length ? `${schema}.nullable()` : schema;
+}
+
+function holds(type: unknown, value: unknown): boolean {
+    switch (type) {
+        case "null":
+            return value === null;
+        case "number":
+            return typeof value === "number";
+        case "integer":
+            return Number.isInteger(value);
+        default:
+            return value !== null && typeof value === type;
+    }
 }
 
 function array(schema: Schema, context: TypeContext, path: string): string {
@@ -139,7 +176,10 @@ function array(schema: Schema, context: TypeContext, path: string): string {
     const min = count(schema.minItems, "minItems", path) ?? 0;
     const max = count(schema.maxItems, "maxItems", path);
     if (prefix === undefined) {
-        if (items === false) return "z.tuple([])";
+        if (items === false) {
+            if (min > 0) throw new Unsupported(`an array at ${at(path)} that holds no value`);
+            return "z.tuple([])";
+        }
         const element = zodForJsonSchema(items ?? true, context, `${path}/items`);
         return `z.array(${element})${min > 0 ? `.min(${min})` : ""}${max === undefined ? "" : `.max(${max})`}`;
     }

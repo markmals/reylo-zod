@@ -39,22 +39,57 @@ export function bytesCodec(
     ]);
 }
 
-/** `${VAR}` and `${VAR:-fallback}`, as Reylo expands them in its project file. */
+/**
+ * `${VAR}` and `${VAR:-fallback}`, as Reylo 0.13's `interpolate` expands them in its project file:
+ * `${VAR}` takes VAR even when empty, a fallback applies when VAR is unset or empty and may hold
+ * variables of its own, and a `${` that opens neither stays as it is.
+ */
 function expand(
     text: string,
     env: Readonly<Record<string, string | undefined>>,
     file: string,
 ): string {
-    return text.replace(
-        /\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g,
-        (_, name: string, fallback: string | undefined) => {
-            const value = env[name];
-            if (value !== undefined && value !== "") return value;
-            if (fallback !== undefined) return fallback;
-            if (value === "") return value;
-            throw new ReyloZodError([
-                `${file}: js.codecs.bytes reads \${${name}}, which is unset and has no fallback`,
-            ]);
-        },
-    );
+    let out = "";
+    let rest = text;
+    for (let at = rest.indexOf("${"); at >= 0; at = rest.indexOf("${")) {
+        out += rest.slice(0, at);
+        const after = rest.slice(at + 2);
+        const opened = /^([A-Za-z_][A-Za-z0-9_]*)(\}|:-)/.exec(after);
+        const end = opened?.[2] === ":-" ? closing(after, opened[0].length) : -1;
+        if (opened === null || (opened[2] === ":-" && end < 0)) {
+            out += "${";
+            rest = after;
+            continue;
+        }
+        const name = String(opened[1]);
+        const value = env[name];
+        if (opened[2] === "}") {
+            if (value === undefined) {
+                throw new ReyloZodError([
+                    `${file}: js.codecs.bytes reads \${${name}}, which is unset and has no fallback`,
+                ]);
+            }
+            out += value;
+            rest = after.slice(opened[0].length);
+        } else {
+            const fallback = after.slice(opened[0].length, end);
+            out += value !== undefined && value !== "" ? value : expand(fallback, env, file);
+            rest = after.slice(end + 1);
+        }
+    }
+    return out + rest;
+}
+
+/** The index of the `}` that closes a fallback starting at `from`, counting nested `${`. */
+function closing(text: string, from: number): number {
+    let depth = 1;
+    for (let i = from; i < text.length; i++) {
+        if (text.startsWith("${", i)) {
+            depth++;
+            i++;
+        } else if (text[i] === "}" && --depth === 0) {
+            return i;
+        }
+    }
+    return -1;
 }

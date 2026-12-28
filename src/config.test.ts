@@ -42,6 +42,13 @@ test("variables expand as Reylo expands them", () => {
     writeFileSync(join(root, ".reylo.yaml"), "js:\n  codecs:\n    bytes: ${BYTES}\n");
     expect(bytesCodec(root, { BYTES: "" })).toBe("Uint8Array");
     expect(() => bytesCodec(root, {})).toThrow(/\$\{BYTES\}, which is unset and has no fallback/);
+    writeFileSync(
+        join(root, ".reylo.yaml"),
+        'js:\n  codecs:\n    bytes: "${FIRST:-${BYTES:-string}}"\n',
+    );
+    expect(bytesCodec(root, {})).toBe("string");
+    expect(bytesCodec(root, { FIRST: "", BYTES: "Uint8Array" })).toBe("Uint8Array");
+    expect(bytesCodec(root, { FIRST: "Uint8Array", BYTES: "string" })).toBe("Uint8Array");
 });
 
 test("a codec Reylo does not have, or a file it cannot read, fails the run", () => {
