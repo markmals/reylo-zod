@@ -2,7 +2,7 @@
 
 Use Workbench for process decisions the human leaves open. Their explicit instructions in this conversation take precedence over all Workbench guidance.
 
-This project follows the Workbench process. Workbench loads from `.workbench`, a gitignored link that `mise install` restores along with Antigravity's copy in `.agents/plugins/workbench/`: when `.workbench` is missing or dangling, the harness loads no Workbench content and tasks that call `workbench` fail, so run `mise install`.
+Workbench loads from `.workbench`, a gitignored link that `mise install` restores along with Antigravity's copy in `.agents/plugins/workbench/`: when `.workbench` is missing or dangling, the harness loads no Workbench content and tasks that call `workbench` fail, so run `mise install`.
 
 This file holds only what is true of this project. The process itself comes from the Workbench package.
 
